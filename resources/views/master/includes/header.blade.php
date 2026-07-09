@@ -16,11 +16,28 @@
     </div>
 
     <div class="d-flex align-items-center gap-2">
-        <div class="topbar-search d-none d-md-block">
+        <div class="topbar-search global-search-wrap d-none d-md-block" data-global-search-wrap>
             <i class="bi bi-search"></i>
-            <input type="text" class="form-control" placeholder="Search files, categories...">
+            <input
+                type="text"
+                class="form-control"
+                placeholder="Search files, teachers, categories..."
+                autocomplete="off"
+                data-global-search
+                data-search-url="{{ route('system.global-search') }}">
             <span class="search-kbd">Ctrl K</span>
+
+            <div class="global-search-results d-none" data-global-search-results>
+                <div class="global-search-empty">Type at least 2 characters to search.</div>
+            </div>
         </div>
+
+        <form action="{{ route('system.clear-cache') }}" method="POST" class="m-0 d-inline-flex" data-clear-cache-form>
+            @csrf
+            <button class="topbar-icon-btn clear-cache-btn" type="submit" title="Clear cache">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </form>
 
         <button class="topbar-icon-btn theme-toggle-btn" id="themeToggle" type="button" title="Toggle dark mode">
             <i class="bi bi-sun"></i>
@@ -30,7 +47,7 @@
         <div class="dropdown">
             <div class="topbar-user" data-bs-toggle="dropdown" aria-expanded="false">
                 @if(auth()->user()?->photo)
-                    <img src="{{ asset(auth()->user()->photo) }}" class="avatar" alt="{{ auth()->user()->name }}" style="object-fit:cover;">
+                    <img src="{{ asset('public/' . auth()->user()->photo) }}" class="avatar" alt="{{ auth()->user()->name }}" style="object-fit:cover;">
                 @else
                     <div class="avatar">{{ auth()->user()?->initials ?? 'SA' }}</div>
                 @endif

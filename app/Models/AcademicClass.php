@@ -15,4 +15,9 @@ class AcademicClass extends Model
     {
         return $this->belongsTo(CollegeYear::class, 'college_year_id');
     }
+
+    public function files()
+    {
+        return $this->hasMany(AcademicFile::class, 'academic_class_id');
+    }
 }

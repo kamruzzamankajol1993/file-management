@@ -8,12 +8,16 @@
   document.addEventListener("DOMContentLoaded", function () {
     initThemeToggle();
     initSidebarToggle();
+    initSidebarActiveAutoScroll();
     initPasswordToggle();
     initModalAutofill();
     initDeleteConfirm();
     initTableSearch();
     initViewToggle();
-    initDropzones();
+    // Dropzone and image preview are handled by admin-ajax.js to avoid duplicate file dialogs.
+    initChoicesSelects();
+    initAutoDismissAlerts();
+    initClearCacheConfirm();
     initDependentSelects();
   });
 
@@ -61,6 +65,20 @@
         document.body.classList.remove("sidebar-open");
       });
     }
+  }
+
+
+  /* ------------------------------------------------------------------ *
+   * Keep active sidebar item visible after page load / tab navigation.
+   * ------------------------------------------------------------------ */
+  function initSidebarActiveAutoScroll() {
+    var sidebarNav = document.getElementById("sidebarNav") || document.querySelector(".sidebar-nav");
+    var activeLink = sidebarNav ? sidebarNav.querySelector(".nav-link.active") : null;
+    if (!sidebarNav || !activeLink) return;
+
+    window.setTimeout(function () {
+      activeLink.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+    }, 120);
   }
 
   /* ------------------------------------------------------------------ *
@@ -246,6 +264,151 @@
         if (nameEl) nameEl.textContent = names;
         if (picked) picked.style.display = "flex";
       }
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Image preview before upload.
+   * Markup: <input type="file" data-image-preview="#previewId">
+   * ------------------------------------------------------------------ */
+  function initImagePreview() {
+    document.querySelectorAll('[data-image-preview]').forEach(function (input) {
+      var target = document.querySelector(input.getAttribute('data-image-preview'));
+      if (!target) return;
+
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        var allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+        if (allowedTypes.indexOf(file.type) === -1) {
+          input.value = '';
+          if (window.Swal) {
+            Swal.fire('Invalid Image', 'Only PNG, JPG, JPEG or WEBP image is allowed.', 'warning');
+          } else {
+            alert('Only PNG, JPG, JPEG or WEBP image is allowed.');
+          }
+          return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (event) {
+          target.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+  }
+
+
+  /* ------------------------------------------------------------------ *
+   * Choices.js: consistent searchable selects in light/dark mode.
+   * Markup: <select data-choices> or <select class="choices-select">
+   * ------------------------------------------------------------------ */
+  function initChoicesSelects() {
+    if (typeof window.Choices === "undefined") return;
+
+    document.querySelectorAll('select[data-choices], select.choices-select').forEach(function (select) {
+      if (select.dataset.choicesInitialized === "1") return;
+      select.dataset.choicesInitialized = "1";
+
+      select._pdcChoices = new Choices(select, {
+        allowHTML: false,
+        shouldSort: false,
+        searchEnabled: true,
+        itemSelectText: "",
+        removeItemButton: select.multiple,
+        placeholder: true,
+        placeholderValue: select.getAttribute("data-placeholder") || "Select option",
+        searchPlaceholderValue: "Search...",
+        closeDropdownOnSelect: true,
+      });
+      bindChoicesAutoClose(select, select._pdcChoices);
+      select.dataset.choicesReady = "1";
+    });
+  }
+
+  function bindChoicesAutoClose(select, choices) {
+    if (!select || !choices || select.dataset.choicesAutoCloseBound === "1") return;
+    select.dataset.choicesAutoCloseBound = "1";
+
+    function closeChoicesDropdown() {
+      window.setTimeout(function () {
+        try {
+          if (choices && typeof choices.hideDropdown === "function") {
+            choices.hideDropdown(true);
+          }
+        } catch (e) {}
+
+        var outer = choices && choices.containerOuter && choices.containerOuter.element
+          ? choices.containerOuter.element
+          : null;
+        var dropdown = choices && choices.dropdown && choices.dropdown.element
+          ? choices.dropdown.element
+          : null;
+
+        if (outer) outer.classList.remove("is-open", "is-focused");
+        if (dropdown) dropdown.classList.remove("is-active");
+      }, 40);
+    }
+
+    select.addEventListener("addItem", closeChoicesDropdown);
+    select.addEventListener("choice", closeChoicesDropdown);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Auto-hide Bootstrap alerts after 3 seconds.
+   * ------------------------------------------------------------------ */
+  function initAutoDismissAlerts() {
+    document.querySelectorAll("[data-auto-dismiss-alert]").forEach(function (alertEl) {
+      window.setTimeout(function () {
+        if (!document.body.contains(alertEl)) return;
+
+        if (window.bootstrap && window.bootstrap.Alert) {
+          window.bootstrap.Alert.getOrCreateInstance(alertEl).close();
+        } else {
+          alertEl.classList.remove("show");
+          window.setTimeout(function () { alertEl.remove(); }, 180);
+        }
+      }, 3000);
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Header clear-cache button confirmation.
+   * ------------------------------------------------------------------ */
+  function initClearCacheConfirm() {
+    document.querySelectorAll("[data-clear-cache-form]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        if (form.dataset.confirmed === "1") return;
+        event.preventDefault();
+
+        if (!window.Swal) {
+          form.dataset.confirmed = "1";
+          form.submit();
+          return;
+        }
+
+        Swal.fire({
+          title: "Clear cache?",
+          text: "Config, route, view and application cache will be cleared.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonText: "Yes, clear",
+          cancelButtonText: "Cancel",
+          customClass: {
+            popup: "pdc-swal-popup",
+            confirmButton: "btn btn-brand",
+            cancelButton: "btn btn-light ms-2"
+          },
+          buttonsStyling: false
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            form.dataset.confirmed = "1";
+            form.submit();
+          }
+        });
+      });
     });
   }
 

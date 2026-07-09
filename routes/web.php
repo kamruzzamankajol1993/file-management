@@ -12,6 +12,8 @@ use App\Http\Controllers\Settings\GeneralSettingController;
 use App\Http\Controllers\Settings\PermissionController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\RoleController;
+use App\Http\Controllers\System\CacheController;
+use App\Http\Controllers\System\GlobalSearchController;
 use App\Http\Controllers\UserManagement\DesignationController;
 use App\Http\Controllers\UserManagement\TeacherController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/', fn () => redirect()->route('dashboard'));
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/system/clear-cache', [CacheController::class, 'clear'])->name('system.clear-cache');
+    Route::get('/system/global-search', GlobalSearchController::class)->name('system.global-search');
 
     Route::prefix('user-management')->name('users.')->group(function () {
         Route::resource('teachers', TeacherController::class)->except(['create', 'show', 'edit']);
@@ -40,13 +44,24 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('academic-structure')->name('academic.')->group(function () {
         Route::resource('sessions', CollegeSessionController::class)->except(['create', 'show', 'edit']);
-        Route::get('years', [YearController::class, 'index'])->name('years.index');
-        Route::get('classes', [AcademicClassController::class, 'index'])->name('classes.index');
+        Route::resource('years', YearController::class)->except(['create', 'show', 'edit']);
+        Route::resource('classes', AcademicClassController::class)->except(['create', 'show', 'edit']);
     });
 
     Route::prefix('file-management')->name('files.')->group(function () {
         Route::get('categories', [FileCategoryController::class, 'index'])->name('categories.index');
+        Route::post('categories', [FileCategoryController::class, 'store'])->name('categories.store');
+        Route::put('categories/{category}', [FileCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('categories/{category}', [FileCategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('classes-by-year/{year}', [FileController::class, 'classesByYear'])->name('classes-by-year');
         Route::get('manage', [FileController::class, 'index'])->name('index');
+        Route::post('manage', [FileController::class, 'store'])->name('store');
+        Route::get('manage/download-all', [FileController::class, 'downloadAll'])->name('download-all');
+        Route::put('manage/{file}', [FileController::class, 'update'])->name('update');
+        Route::delete('manage/{file}', [FileController::class, 'destroy'])->name('destroy');
+        Route::get('manage/{file}/preview', [FileController::class, 'preview'])->name('preview');
+        Route::get('manage/{file}/download', [FileController::class, 'download'])->name('download');
     });
 
     Route::prefix('settings')->name('settings.')->group(function () {

@@ -24,12 +24,12 @@
     <div class="auth-card">
         <div class="auth-side">
             <div>
-                <div class="brand-mark">{{ $setting->short_name ?: 'PDC' }}</div>
+                <img src="{{ $setting->icon ? asset('public/' . $setting->icon) : asset('public/assets/images/default-icon.png') }}" alt="{{ $setting->short_name ?: 'PDC' }}" class="brand-mark" style="object-fit:cover;">
                 <h2>{{ $setting->system_name }}</h2>
                 <p>Academic File Management System — organize study materials by year, class, session, teacher and category in one place.</p>
             </div>
             <ul>
-                <li><i class="bi bi-check-circle-fill"></i> Role &amp; permission based secure access</li>
+                <li><i class="bi bi-check-circle-fill"></i> Year & class wise content structure</li>
                 <li><i class="bi bi-check-circle-fill"></i> Teacher and designation management</li>
                 <li><i class="bi bi-check-circle-fill"></i> Configurable file upload capacity</li>
             </ul>

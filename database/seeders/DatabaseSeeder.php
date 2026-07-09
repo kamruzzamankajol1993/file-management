@@ -29,6 +29,8 @@ class DatabaseSeeder extends Seeder
             'Teacher' => ['teacher_view', 'teacher_add', 'teacher_update', 'teacher_delete'],
             'Designation' => ['designation_view', 'designation_add', 'designation_update', 'designation_delete'],
             'Session' => ['session_view', 'session_add', 'session_update', 'session_delete'],
+            'College Year' => ['year_view', 'year_add', 'year_update', 'year_delete'],
+            'Class' => ['class_view', 'class_add', 'class_update', 'class_delete'],
             'Settings' => ['setting_view', 'setting_update'],
             'Role' => ['role_view', 'role_add', 'role_update', 'role_delete'],
             'Permission' => ['permission_view', 'permission_add', 'permission_update', 'permission_delete'],
@@ -44,6 +46,22 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        $fileCategories = [
+            ['name' => 'Lecture Notes', 'color' => '1', 'description' => 'Classroom notes and topic-wise handouts'],
+            ['name' => 'Question Bank', 'color' => '2', 'description' => 'Previous year and model question papers'],
+            ['name' => 'Syllabus', 'color' => '3', 'description' => 'Official curriculum and course outlines'],
+            ['name' => 'Assignments', 'color' => '4', 'description' => 'Assignment files and submission instructions'],
+            ['name' => 'Video Lectures', 'color' => '5', 'description' => 'Recorded classes and demonstration videos'],
+            ['name' => 'Others', 'color' => '6', 'description' => 'Miscellaneous and uncategorized files'],
+        ];
+
+        foreach ($fileCategories as $category) {
+            \App\Models\FileCategory::query()->firstOrCreate(
+                ['name' => $category['name']],
+                ['color' => $category['color'], 'description' => $category['description'], 'status' => 'active']
+            );
+        }
+
         $superAdminRole = Role::query()->firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
         $superAdminRole->syncPermissions(Permission::query()->pluck('id')->all());
 
@@ -54,7 +72,7 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
                 'user_type' => 'admin',
                 'status' => 'active',
-                'max_file_upload_capacity_mb' => 100,
+                'max_file_upload_capacity_mb' => null,
             ]
         );
         $user->assignRole($superAdminRole);

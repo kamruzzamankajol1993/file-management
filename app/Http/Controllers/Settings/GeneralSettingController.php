@@ -27,8 +27,8 @@ class GeneralSettingController extends Controller
             'support_phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string'],
             'footer_text' => ['nullable', 'string', 'max:255'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
-            'icon' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:1024'],
+            'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'icon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
         ]);
 
         $data['logo'] = $imageUploadService->upload($request->file('logo'), 'settings', $setting->logo, 360, 120);

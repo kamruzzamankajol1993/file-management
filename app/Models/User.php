@@ -22,6 +22,7 @@ class User extends Authenticatable
         'user_type',
         'status',
         'max_file_upload_capacity_mb',
+        'total_uploaded_file_size_kb',
         'password',
     ];
 
@@ -36,6 +37,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'max_file_upload_capacity_mb' => 'integer',
+            'total_uploaded_file_size_kb' => 'integer',
         ];
     }
 
@@ -49,9 +51,25 @@ class User extends Authenticatable
         return $this->hasMany(AcademicFile::class, 'uploaded_by');
     }
 
+
+    public function getTotalUploadedSizeLabelAttribute(): string
+    {
+        $bytes = (int) $this->total_uploaded_file_size_kb * 1024;
+
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2).' GB';
+        }
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2).' MB';
+        }
+
+        return number_format(max($bytes, 0) / 1024, 0).' KB';
+    }
+
     public function getPhotoUrlAttribute(): string
     {
-        return $this->photo ? asset($this->photo) : asset('assets/images/default-avatar.svg');
+        return $this->photo ? asset('public/'.$this->photo) : asset('public/assets/images/default-avatar.png');
     }
 
     public function getInitialsAttribute(): string

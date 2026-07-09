@@ -18,4 +18,9 @@ class CollegeSession extends Model
             'end_date' => 'date',
         ];
     }
+
+    public function years()
+    {
+        return $this->hasMany(CollegeYear::class, 'session_id');
+    }
 }

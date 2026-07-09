@@ -5,15 +5,22 @@ namespace App\Http\Controllers\UserManagement;
 use App\Http\Controllers\Controller;
 use App\Models\Designation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class DesignationController extends Controller
 {
     public function index(Request $request)
     {
+        abort_unless($request->user()?->can('designation_view'), 403);
+
         $designations = Designation::query()
             ->withCount('users')
-            ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('search').'%'))
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = trim((string) $request->input('search'));
+                $query->where('name', 'like', "%{$search}%");
+            })
             ->orderBy('sort_order')
             ->orderBy('name')
             ->paginate(10)
@@ -32,6 +39,8 @@ class DesignationController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()?->can('designation_add'), 403);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:designations,name'],
             'description' => ['nullable', 'string'],
@@ -39,12 +48,18 @@ class DesignationController extends Controller
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
-        Designation::query()->create($data);
-        return $this->successResponse($request, 'Designation created successfully.');
+        try {
+            Designation::query()->create($data);
+            return $this->successResponse($request, 'Designation created successfully.');
+        } catch (Throwable $exception) {
+            return $this->errorResponse($request, $exception, 'Designation create failed.');
+        }
     }
 
     public function update(Request $request, Designation $designation)
     {
+        abort_unless($request->user()?->can('designation_update'), 403);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('designations', 'name')->ignore($designation->id)],
             'description' => ['nullable', 'string'],
@@ -52,20 +67,32 @@ class DesignationController extends Controller
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
-        $designation->update($data);
-        return $this->successResponse($request, 'Designation updated successfully.');
+        try {
+            $designation->update($data);
+            return $this->successResponse($request, 'Designation updated successfully.');
+        } catch (Throwable $exception) {
+            return $this->errorResponse($request, $exception, 'Designation update failed.');
+        }
     }
 
     public function destroy(Request $request, Designation $designation)
     {
-        if ($designation->users()->exists()) {
-            return $request->ajax()
-                ? response()->json(['message' => 'This designation is assigned to users. Remove assignment first.'], 422)
-                : back()->withErrors(['designation' => 'This designation is assigned to users. Remove assignment first.']);
-        }
+        abort_unless($request->user()?->can('designation_delete'), 403);
 
-        $designation->delete();
-        return $this->successResponse($request, 'Designation deleted successfully.');
+        try {
+            if ($designation->users()->exists()) {
+                $message = 'This designation is assigned to users. Remove assignment first.';
+
+                return $request->ajax()
+                    ? response()->json(['message' => $message], 422)
+                    : back()->withErrors(['designation' => $message]);
+            }
+
+            $designation->delete();
+            return $this->successResponse($request, 'Designation deleted successfully.');
+        } catch (Throwable $exception) {
+            return $this->errorResponse($request, $exception, 'Designation delete failed.');
+        }
     }
 
     private function successResponse(Request $request, string $message)
@@ -75,5 +102,34 @@ class DesignationController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    private function errorResponse(Request $request, Throwable $exception, string $message)
+    {
+        $errorId = 'PDC-DESIGNATION-'.now()->format('YmdHis').'-'.strtoupper(substr(md5($exception->getMessage().microtime(true)), 0, 8));
+
+        Log::error($message, [
+            'error_id' => $errorId,
+            'exception' => get_class($exception),
+            'message' => $exception->getMessage(),
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+            'trace' => $exception->getTraceAsString(),
+        ]);
+
+        $payload = [
+            'message' => $message.' '.$exception->getMessage(),
+            'error_id' => $errorId,
+            'exception' => get_class($exception),
+            'exception_file' => $exception->getFile(),
+            'exception_line' => $exception->getLine(),
+            'log_file' => storage_path('logs/laravel.log'),
+        ];
+
+        if ($request->ajax()) {
+            return response()->json($payload, 500);
+        }
+
+        return back()->withInput()->withErrors(['designation' => $payload['message'].' Error ID: '.$errorId]);
     }
 }
